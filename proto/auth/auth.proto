@@ -1,0 +1,41 @@
+syntax = "proto3";
+package auth.v1;
+option go_package = "github.com/DenisVinokurov12/go-order-processing-system/auth-service/pb";
+
+// Запрос/Ответ на регистрацию пользователя
+message RegisterRequest {
+  string email = 1; // Обязательное поле
+  string password = 2; // Обязательное поле
+}
+message RegisterResponse {}
+
+
+// Запрос/Ответ на аутентификацию пользователя. (Логин)
+message LoginRequest {
+  string email = 1; // Обязательное поле
+  string password = 2; // Обязательное поле
+}
+message LoginResponse {
+  string token = 3;
+}
+
+
+// Запрос/Ответ на валидацию данных пользователя
+message ValidateRequest {
+  string token = 1;
+}
+message ValidateResponse {
+  string user_id = 3;
+}
+
+
+service AuthService {
+  //Регистрация.
+  rpc Register(RegisterRequest) returns (RegisterResponse);
+
+  // Аутентификация
+  rpc Login(LoginRequest) returns (LoginResponse);
+
+  // Валидация
+  rpc Validate(ValidateRequest) returns (ValidateResponse);
+}

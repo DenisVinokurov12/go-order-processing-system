@@ -1,6 +1,24 @@
 version: '3.7'
 
 services:
+  auth-service:
+    build:
+      context: .
+      dockerfile: auth-service/Dockerfile
+    image: ops-auth-service:latest
+    ports:
+      - "50051:50051"
+    environment:
+      - DB_TYPE=postgres
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_USER=denis
+      - DB_PASSWORD=denis
+      - DB_NAME=denis
+      - AUTH_SERVICE_GRPC_PORT=${AUTH_SERVICE_GRPC_PORT}
+    networks:
+      - denis-network
+
   postgres:
     image: postgres:latest
     ports:
@@ -8,6 +26,8 @@ services:
     environment:
       POSTGRES_USER: denis
       POSTGRES_PASSWORD: denis
+    networks:
+      - denis-network
 
   redis:
     image: redis:8.2-alpine
@@ -16,6 +36,8 @@ services:
     restart: always
     volumes:
       - ./redis-data:/data
+    networks:
+      - denis-network
 
   rabbitmq:
     image: rabbitmq:4.3.0-rc.0-management-alpine
@@ -25,3 +47,10 @@ services:
     environment:
       RABBITMQ_DEFAULT_USER: denis
       RABBITMQ_DEFAULT_PASS: denis
+    networks:
+      - denis-network
+
+networks:
+  denis-network:
+    name: denis-network
+    driver: bridge
