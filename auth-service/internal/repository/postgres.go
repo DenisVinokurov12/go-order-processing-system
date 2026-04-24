@@ -22,16 +22,6 @@ func (pr *PostgresUserRepo) Register(user *model.User) error {
 	return err
 }
 
-func (pr *PostgresUserRepo) Login(email, password string) (string, error) {
-	//TODO implement me
-	panic("implement me")
-}
-
-func (pr *PostgresUserRepo) Validate(token string) (string, error) {
-	//TODO implement me
-	panic("implement me")
-}
-
 func (pr *PostgresUserRepo) GetUserByEmail(email string) (*model.User, error) {
 	user := &model.User{}
 

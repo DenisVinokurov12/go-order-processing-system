@@ -10,9 +10,6 @@ import (
 
 type UserRepository interface {
 	Register(user *model.User) error
-	Login(email, password string) (string, error)
-	Validate(token string) (string, error)
-
 	GetUserByEmail(email string) (*model.User, error)
 }
 
