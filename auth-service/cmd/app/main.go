@@ -6,7 +6,10 @@ import (
 	"log"
 	"net"
 	"os"
+	"strconv"
+	"time"
 
+	"github.com/DenisVinokurov12/go-order-processing-system/auth-service/internal/security"
 	_ "github.com/lib/pq"
 
 	pb "github.com/DenisVinokurov12/go-order-processing-system/auth-service/internal/pb/auth"
@@ -33,7 +36,7 @@ func main() {
 	defer db.Close()
 
 	repo := repository.NewPostgresUserRepo(db)
-	authService := *service.NewAuthService(repo)
+	authService := *service.NewAuthService(repo, &security.BcryptHasher{}, getTokenManager())
 	grpcServer := server.NewServer(authService)
 
 	s := grpc.NewServer()
@@ -42,6 +45,17 @@ func main() {
 	if err = s.Serve(listener); err != nil {
 		log.Fatal(err)
 	}
+}
+
+func getTokenManager() security.TokenManager {
+	ttl, err := strconv.ParseInt(os.Getenv("JWT_TTL_SECS"), 10, 64)
+
+	if err != nil {
+		log.Fatal(err)
+		return nil
+	}
+
+	return security.NewJWTManager(os.Getenv("JWT_SECRET"), time.Duration(ttl)*time.Second)
 }
 
 func createDbConnection() *sql.DB {

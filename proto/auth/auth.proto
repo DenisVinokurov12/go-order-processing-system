@@ -16,7 +16,7 @@ message LoginRequest {
   string password = 2; // Обязательное поле
 }
 message LoginResponse {
-  string token = 3;
+  string token = 1;
 }
 
 
@@ -25,7 +25,7 @@ message ValidateRequest {
   string token = 1;
 }
 message ValidateResponse {
-  string user_id = 3;
+  string user_id = 1;
 }
 
 

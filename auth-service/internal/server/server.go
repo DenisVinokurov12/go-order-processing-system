@@ -26,9 +26,21 @@ func (s *server) Register(ctx context.Context, req *pb.RegisterRequest) (*pb.Reg
 	return &pb.RegisterResponse{}, nil
 }
 func (s *server) Login(ctx context.Context, req *pb.LoginRequest) (*pb.LoginResponse, error) {
-	return &pb.LoginResponse{}, nil
+	token, err := s.service.Login(req.GetEmail(), req.GetPassword())
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &pb.LoginResponse{Token: token}, nil
 }
 
 func (s *server) Validate(ctx context.Context, req *pb.ValidateRequest) (*pb.ValidateResponse, error) {
-	return &pb.ValidateResponse{}, nil
+	userId, err := s.service.Validate(req.GetToken())
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &pb.ValidateResponse{UserId: userId}, nil
 }

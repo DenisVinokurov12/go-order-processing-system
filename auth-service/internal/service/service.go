@@ -4,8 +4,8 @@ import (
 	"errors"
 
 	"github.com/DenisVinokurov12/go-order-processing-system/auth-service/internal/model"
+	"github.com/DenisVinokurov12/go-order-processing-system/auth-service/internal/security"
 	"github.com/google/uuid"
-	"golang.org/x/crypto/bcrypt"
 )
 
 type UserRepository interface {
@@ -17,15 +17,18 @@ type UserRepository interface {
 }
 
 type AuthService struct {
-	repo UserRepository
+	repo         UserRepository
+	hasher       security.Hasher
+	tokenManager security.TokenManager
 }
 
-func NewAuthService(repo UserRepository) *AuthService {
-	return &AuthService{repo: repo}
+func NewAuthService(repo UserRepository, hasher security.Hasher, manager security.TokenManager) *AuthService {
+	return &AuthService{repo: repo, hasher: hasher, tokenManager: manager}
 }
 
 func (s *AuthService) Register(email, password string) error {
 	existedUser, err := s.repo.GetUserByEmail(email)
+
 	if err != nil {
 		return err
 	}
@@ -33,8 +36,7 @@ func (s *AuthService) Register(email, password string) error {
 		return errors.New("user with this email already exists")
 	}
 
-	passwordHash, err := bcrypt.GenerateFromPassword(
-		[]byte(password), bcrypt.DefaultCost)
+	passwordHash, err := s.hasher.Hash(password)
 	if err != nil {
 		return err
 	}
@@ -49,11 +51,33 @@ func (s *AuthService) Register(email, password string) error {
 }
 
 func (s *AuthService) Login(email, password string) (string, error) {
-	//TODO implement me
-	panic("implement me")
+	existedUser, err := s.repo.GetUserByEmail(email)
+
+	if err != nil {
+		return "", err
+	}
+	if existedUser == nil {
+		return "", errors.New("user with this email not found")
+	}
+	if err = s.hasher.Compare([]byte(password), []byte(existedUser.GetPassword())); err != nil {
+		return "", err
+	}
+
+	token, err := s.tokenManager.GenerateToken(existedUser.GetID())
+
+	if err != nil {
+		return "", err
+	}
+
+	return token, nil
 }
 
 func (s *AuthService) Validate(token string) (string, error) {
-	//TODO implement me
-	panic("implement me")
+	userId, err := s.tokenManager.ParseToken(token)
+
+	if err != nil {
+		return "", err
+	}
+
+	return userId, nil
 }

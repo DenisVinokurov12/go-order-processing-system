@@ -16,6 +16,8 @@ services:
       - DB_PASSWORD=denis
       - DB_NAME=denis
       - AUTH_SERVICE_GRPC_PORT=${AUTH_SERVICE_GRPC_PORT}
+      - JWT_SECRET=${JWT_SECRET}
+      - JWT_TTL_SECS=${JWT_TTL_SECS}
     networks:
       - denis-network
 
