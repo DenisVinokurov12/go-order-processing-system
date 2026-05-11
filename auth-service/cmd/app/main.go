@@ -36,7 +36,7 @@ func main() {
 	defer db.Close()
 
 	repo := repository.NewPostgresUserRepo(db)
-	authService := *service.NewAuthService(repo, &security.BcryptHasher{}, getTokenManager())
+	authService := service.NewAuthService(repo, &security.BcryptHasher{}, getTokenManager())
 	grpcServer := server.NewServer(authService)
 
 	s := grpc.NewServer()
@@ -68,10 +68,10 @@ func createDbConnection() *sql.DB {
 	)
 
 	db, err := sql.Open(os.Getenv("DB_TYPE"), dsn)
+
 	if err != nil {
 		log.Fatalf("failed to open db: %v", err)
 	}
-
 	if err = db.Ping(); err != nil {
 		log.Fatalf("failed to ping db: %v", err)
 	}

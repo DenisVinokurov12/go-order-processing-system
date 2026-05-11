@@ -9,10 +9,10 @@ import (
 
 type server struct {
 	pb.UnimplementedAuthServiceServer
-	service service.AuthService
+	service *service.AuthService
 }
 
-func NewServer(service service.AuthService) pb.AuthServiceServer {
+func NewServer(service *service.AuthService) pb.AuthServiceServer {
 	return &server{service: service}
 }
 
