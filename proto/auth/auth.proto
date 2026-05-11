@@ -29,6 +29,16 @@ message ValidateResponse {
 }
 
 
+//Запрос/Ответ на получение пользователя по ID
+message GetUserRequest {
+  string user_id = 1;
+}
+message GetUserResponse {
+  string user_id = 1;
+  string email = 2;
+}
+
+
 service AuthService {
   //Регистрация.
   rpc Register(RegisterRequest) returns (RegisterResponse);
@@ -38,4 +48,6 @@ service AuthService {
 
   // Валидация
   rpc Validate(ValidateRequest) returns (ValidateResponse);
+
+  rpc GetUserById(GetUserRequest) returns (GetUserResponse);
 }

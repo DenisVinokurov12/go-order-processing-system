@@ -26,10 +26,17 @@ proto-auth:
 # ===== ORDER =====
 .PHONY: proto-order
 proto-order:
-#	protoc -I=$(PROTO_DIR) \
-#		--go_out=paths=source_relative:order-service/internal/pb \
-#		--go-grpc_out=paths=source_relative:order-service/internal/pb \
-#		$(PROTO_DIR)/order/order.proto
+	protoc -I=$(PROTO_DIR) \
+		--go_out=paths=source_relative:order-service/internal/pb \
+		--go-grpc_out=paths=source_relative:order-service/internal/pb \
+		$(PROTO_DIR)/order/order.proto
+
+.PHONY: proto-order-auth
+proto-order-auth:
+	protoc -I=$(PROTO_DIR) \
+		--go_out=paths=source_relative:order-service/internal/pb \
+		--go-grpc_out=paths=source_relative:order-service/internal/pb \
+		$(PROTO_DIR)/auth/auth.proto
 
 # ===== NOTIFICATION =====
 .PHONY: proto-notification

@@ -1,9 +1,11 @@
 package repository
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 
+	"github.com/DenisVinokurov12/go-order-processing-system/auth-service/internal/errs"
 	"github.com/DenisVinokurov12/go-order-processing-system/auth-service/internal/model"
 )
 
@@ -31,6 +33,30 @@ func (pr *PostgresUserRepo) GetUserByEmail(email string) (*model.User, error) {
 
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	return user, nil
+}
+
+func (pr *PostgresUserRepo) GetUserById(ctx context.Context, userId string) (*model.User, error) {
+	user := &model.User{}
+
+	err := pr.db.QueryRowContext(
+		ctx,
+		"SELECT id, email, password FROM users WHERE id = $1",
+		userId,
+	).Scan(
+		&user.Id,
+		&user.Email,
+		&user.Password,
+	)
+
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, errs.ErrUserNotFound
 	}
 
 	if err != nil {

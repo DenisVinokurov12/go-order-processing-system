@@ -1,8 +1,10 @@
 package service
 
 import (
+	"context"
 	"errors"
 
+	"github.com/DenisVinokurov12/go-order-processing-system/auth-service/internal/errs"
 	"github.com/DenisVinokurov12/go-order-processing-system/auth-service/internal/model"
 	"github.com/DenisVinokurov12/go-order-processing-system/auth-service/internal/security"
 	"github.com/google/uuid"
@@ -11,6 +13,7 @@ import (
 type UserRepository interface {
 	Register(user *model.User) error
 	GetUserByEmail(email string) (*model.User, error)
+	GetUserById(ctx context.Context, id string) (*model.User, error)
 }
 
 type AuthService struct {
@@ -77,4 +80,18 @@ func (s *AuthService) Validate(token string) (string, error) {
 	}
 
 	return userId, nil
+}
+
+func (s *AuthService) GetUserById(ctx context.Context, userId string) (*model.User, error) {
+	user, err := s.repo.GetUserById(ctx, userId)
+
+	if errors.Is(err, errs.ErrUserNotFound) {
+		return nil, errs.ErrUserNotFound
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	return user, nil
 }
