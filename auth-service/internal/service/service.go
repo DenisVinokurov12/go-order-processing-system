@@ -27,13 +27,14 @@ func NewAuthService(repo UserRepository, hasher security.Hasher, manager securit
 }
 
 func (s *AuthService) Register(email, password string) error {
-	existedUser, err := s.repo.GetUserByEmail(email)
+	_, err := s.repo.GetUserByEmail(email)
 
-	if err != nil {
-		return err
+	if err == nil {
+		return errs.ErrUserAlreadyExists
 	}
-	if existedUser != nil {
-		return errors.New("user with this email already exists")
+
+	if !errors.Is(err, errs.ErrUserNotFound) {
+		return err
 	}
 
 	passwordHash, err := s.hasher.Hash(password)
@@ -55,9 +56,6 @@ func (s *AuthService) Login(email, password string) (string, error) {
 
 	if err != nil {
 		return "", err
-	}
-	if existedUser == nil {
-		return "", errors.New("user with this email not found")
 	}
 	if err = s.hasher.Compare([]byte(password), []byte(existedUser.GetPassword())); err != nil {
 		return "", err

@@ -32,7 +32,7 @@ func (pr *PostgresUserRepo) GetUserByEmail(email string) (*model.User, error) {
 		Scan(&user.Id, &user.Email, &user.Password)
 
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
+		return nil, errs.ErrUserNotFound
 	}
 
 	if err != nil {
