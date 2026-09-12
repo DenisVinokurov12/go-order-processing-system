@@ -1,7 +1,7 @@
 package security
 
 import (
-	"fmt"
+	"errors"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -30,26 +30,20 @@ func (t *JWTManager) GenerateToken(userId string) (string, error) {
 func (t *JWTManager) ParseToken(token string) (string, error) {
 	tokenParsed, err := jwt.Parse(token, func(token *jwt.Token) (interface{}, error) {
 		return []byte(t.secret), nil
-	}, jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}))
+	}, jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}), jwt.WithExpirationRequired())
 
 	if err != nil {
 		return "", err
 	}
 
-	claims, ok := tokenParsed.Claims.(jwt.MapClaims)
+	sub, err := tokenParsed.Claims.GetSubject()
 
-	if !ok || !tokenParsed.Valid {
-		return "", fmt.Errorf("invalid token")
+	if err != nil {
+		return "", err
 	}
 
-	subRaw, ok := claims["sub"]
-	if !ok {
-		return "", fmt.Errorf("sub not found in claims")
-	}
-
-	sub, ok := subRaw.(string)
-	if !ok {
-		return "", fmt.Errorf("sub is not string")
+	if sub == "" {
+		return "", errors.New("empty subject")
 	}
 
 	return sub, nil
