@@ -54,11 +54,14 @@ func (s *AuthService) Register(email, password string) error {
 func (s *AuthService) Login(email, password string) (string, error) {
 	existedUser, err := s.repo.GetUserByEmail(email)
 
+	if errors.Is(err, errs.ErrUserNotFound) {
+		return "", errs.ErrInvalidCredentials
+	}
 	if err != nil {
 		return "", err
 	}
 	if err = s.hasher.Compare([]byte(password), []byte(existedUser.GetPassword())); err != nil {
-		return "", err
+		return "", errs.ErrInvalidCredentials
 	}
 
 	token, err := s.tokenManager.GenerateToken(existedUser.GetID())
@@ -82,10 +85,6 @@ func (s *AuthService) Validate(token string) (string, error) {
 
 func (s *AuthService) GetUserById(ctx context.Context, userId string) (*model.User, error) {
 	user, err := s.repo.GetUserById(ctx, userId)
-
-	if errors.Is(err, errs.ErrUserNotFound) {
-		return nil, errs.ErrUserNotFound
-	}
 
 	if err != nil {
 		return nil, err
