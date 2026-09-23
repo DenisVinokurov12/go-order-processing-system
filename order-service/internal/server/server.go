@@ -2,7 +2,9 @@ package server
 
 import (
 	"context"
+	"errors"
 
+	"github.com/DenisVinokurov12/go-order-processing-system/order-service/internal/errs"
 	"github.com/DenisVinokurov12/go-order-processing-system/order-service/internal/mapper"
 	pb "github.com/DenisVinokurov12/go-order-processing-system/order-service/internal/pb/order"
 	"github.com/DenisVinokurov12/go-order-processing-system/order-service/internal/service"
@@ -65,7 +67,21 @@ func (os *OrderServer) UpdateStatus(ctx context.Context, req *pb.UpdateStatusReq
 		return nil, status.Error(codes.InvalidArgument, "invalid order id")
 	}
 
-	order, err := os.service.UpdateStatus(ctx, orderId, mapper.ProtoToDomainOrderStatus(orderStatus))
+	domainStatus, err := mapper.ProtoToDomainOrderStatus(orderStatus)
+
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, err.Error())
+	}
+
+	order, err := os.service.UpdateStatus(ctx, orderId, domainStatus)
+
+	if errors.Is(err, errs.ErrOrderNotFound) {
+		return nil, status.Error(codes.NotFound, err.Error())
+	}
+
+	if errors.Is(err, errs.ErrBadStatusTransition) {
+		return nil, status.Error(codes.FailedPrecondition, err.Error())
+	}
 
 	if err != nil {
 		return nil, status.Error(codes.Internal, err.Error())

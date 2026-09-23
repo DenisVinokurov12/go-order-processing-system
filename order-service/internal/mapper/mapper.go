@@ -3,6 +3,7 @@ package mapper
 import (
 	"time"
 
+	"github.com/DenisVinokurov12/go-order-processing-system/order-service/internal/errs"
 	"github.com/DenisVinokurov12/go-order-processing-system/order-service/internal/model"
 	pb "github.com/DenisVinokurov12/go-order-processing-system/order-service/internal/pb/order"
 )
@@ -43,8 +44,12 @@ func ToProtoOrders(orders []*model.Order) []*pb.Order {
 	return result
 }
 
-func ProtoToDomainOrderStatus(status pb.OrderStatus) model.OrderStatus {
-	return protoToDomainStatuses[status]
+func ProtoToDomainOrderStatus(status pb.OrderStatus) (model.OrderStatus, error) {
+	if domainStatus, ok := protoToDomainStatuses[status]; ok {
+		return domainStatus, nil
+	}
+
+	return 0, errs.ErrInvalidStatusCode
 }
 
 func DomainToProtoOrderStatus(status model.OrderStatus) pb.OrderStatus {

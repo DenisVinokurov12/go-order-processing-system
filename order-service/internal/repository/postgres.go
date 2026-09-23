@@ -3,7 +3,9 @@ package repository
 import (
 	"context"
 	"database/sql"
+	"errors"
 
+	"github.com/DenisVinokurov12/go-order-processing-system/order-service/internal/errs"
 	"github.com/DenisVinokurov12/go-order-processing-system/order-service/internal/model"
 )
 
@@ -29,6 +31,32 @@ func (pr PostgresOrderRepo) Create(ctx context.Context, order *model.Order) (*mo
 	}
 
 	return createdOrder, nil
+}
+
+func (pr PostgresOrderRepo) GetById(ctx context.Context, orderId string) (*model.Order, error) {
+	query := "SELECT id, user_id, amount, status, created_at FROM orders WHERE id = $1"
+
+	order := &model.Order{}
+
+	err := pr.db.
+		QueryRowContext(ctx, query, orderId).
+		Scan(
+			&order.ID,
+			&order.UserID,
+			&order.Amount,
+			&order.Status,
+			&order.CreatedAt,
+		)
+
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, errs.ErrOrderNotFound
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	return order, nil
 }
 
 func (pr PostgresOrderRepo) GetByUserId(ctx context.Context, userId string) ([]*model.Order, error) {

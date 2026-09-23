@@ -2,15 +2,19 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"log"
 	"time"
 
 	"github.com/DenisVinokurov12/go-order-processing-system/order-service/internal/client/auth"
+	"github.com/DenisVinokurov12/go-order-processing-system/order-service/internal/errs"
 	"github.com/DenisVinokurov12/go-order-processing-system/order-service/internal/model"
 )
 
 type OrderRepository interface {
 	Create(ctx context.Context, order *model.Order) (*model.Order, error)
+	GetById(ctx context.Context, orderId string) (*model.Order, error)
 	GetByUserId(ctx context.Context, userId string) ([]*model.Order, error)
 	UpdateStatus(ctx context.Context, orderId string, status model.OrderStatus) (*model.Order, error)
 }
@@ -34,7 +38,7 @@ func (s *OrderService) CreateOrder(ctx context.Context, userId string, amount fl
 	_, err := s.authClient.GetUserById(rpcCtx, userId)
 
 	if err != nil {
-		return nil, fmt.Errorf("User not found: %w", err)
+		return nil, fmt.Errorf("user not found: %w", err)
 	}
 
 	orderRequest := &model.Order{
@@ -56,7 +60,7 @@ func (s *OrderService) GetOrders(ctx context.Context, userId string) ([]*model.O
 	_, err := s.authClient.GetUserById(ctx, userId)
 
 	if err != nil {
-		return nil, fmt.Errorf("User not found: %w", err)
+		return nil, fmt.Errorf("user not found: %w", err)
 	}
 
 	orders, err := s.repo.GetByUserId(ctx, userId)
@@ -69,14 +73,28 @@ func (s *OrderService) GetOrders(ctx context.Context, userId string) ([]*model.O
 }
 
 func (s *OrderService) UpdateStatus(ctx context.Context, orderId string, status model.OrderStatus) (*model.Order, error) {
-	if !status.IsValid() {
-		return nil, fmt.Errorf("invalid order status")
+	currentOrder, err := s.repo.GetById(ctx, orderId)
+
+	if errors.Is(err, errs.ErrOrderNotFound) {
+		return nil, fmt.Errorf("failed to get order: %w", err)
+	}
+
+	if err != nil {
+		log.Println(err)
+		return nil, errs.ErrFailedToGetOrder
+	}
+
+	err = currentOrder.Status.CanTransitTo(status)
+
+	if err != nil {
+		return nil, err
 	}
 
 	order, err := s.repo.UpdateStatus(ctx, orderId, status)
 
 	if err != nil {
-		return nil, fmt.Errorf("failed to update order status: %w", err)
+		log.Println(err)
+		return nil, errs.ErrFailedUpdateOrderStatus
 	}
 
 	return order, nil
