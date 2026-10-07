@@ -20,6 +20,8 @@ services:
       - JWT_TTL_SECS=${JWT_TTL_SECS}
     networks:
       - denis-network
+    depends_on:
+      - postgres
 
   postgres:
     image: postgres:latest
@@ -30,6 +32,8 @@ services:
       POSTGRES_PASSWORD: denis
     networks:
       - denis-network
+    volumes:
+      - ./pg_data:/var/lib/postgresql
 
   redis:
     image: redis:8.2-alpine
