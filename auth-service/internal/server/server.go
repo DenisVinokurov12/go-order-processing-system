@@ -22,7 +22,7 @@ func NewServer(service *service.AuthService) pb.AuthServiceServer {
 }
 
 func (s *server) Register(ctx context.Context, req *pb.RegisterRequest) (*pb.RegisterResponse, error) {
-	err := s.service.Register(req.GetEmail(), req.GetPassword())
+	err := s.service.Register(ctx, req.GetEmail(), req.GetPassword())
 
 	if err != nil {
 		return nil, err
@@ -30,8 +30,9 @@ func (s *server) Register(ctx context.Context, req *pb.RegisterRequest) (*pb.Reg
 
 	return &pb.RegisterResponse{}, nil
 }
+
 func (s *server) Login(ctx context.Context, req *pb.LoginRequest) (*pb.LoginResponse, error) {
-	token, err := s.service.Login(req.GetEmail(), req.GetPassword())
+	token, err := s.service.Login(ctx, req.GetEmail(), req.GetPassword())
 
 	if err != nil {
 		return nil, err

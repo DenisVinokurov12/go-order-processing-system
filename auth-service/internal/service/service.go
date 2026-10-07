@@ -11,8 +11,8 @@ import (
 )
 
 type UserRepository interface {
-	Register(user *model.User) error
-	GetUserByEmail(email string) (*model.User, error)
+	Register(ctx context.Context, user *model.User) error
+	GetUserByEmail(ctx context.Context, email string) (*model.User, error)
 	GetUserById(ctx context.Context, id string) (*model.User, error)
 }
 
@@ -26,8 +26,8 @@ func NewAuthService(repo UserRepository, hasher security.Hasher, manager securit
 	return &AuthService{repo: repo, hasher: hasher, tokenManager: manager}
 }
 
-func (s *AuthService) Register(email, password string) error {
-	_, err := s.repo.GetUserByEmail(email)
+func (s *AuthService) Register(ctx context.Context, email, password string) error {
+	_, err := s.repo.GetUserByEmail(ctx, email)
 
 	if err == nil {
 		return errs.ErrUserAlreadyExists
@@ -37,7 +37,12 @@ func (s *AuthService) Register(email, password string) error {
 		return err
 	}
 
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+
 	passwordHash, err := s.hasher.Hash(password)
+
 	if err != nil {
 		return err
 	}
@@ -48,11 +53,11 @@ func (s *AuthService) Register(email, password string) error {
 		Password: string(passwordHash),
 	}
 
-	return s.repo.Register(user)
+	return s.repo.Register(ctx, user)
 }
 
-func (s *AuthService) Login(email, password string) (string, error) {
-	existedUser, err := s.repo.GetUserByEmail(email)
+func (s *AuthService) Login(ctx context.Context, email, password string) (string, error) {
+	existedUser, err := s.repo.GetUserByEmail(ctx, email)
 
 	if errors.Is(err, errs.ErrUserNotFound) {
 		return "", errs.ErrInvalidCredentials
@@ -60,7 +65,14 @@ func (s *AuthService) Login(email, password string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if err = s.hasher.Compare([]byte(password), []byte(existedUser.GetPassword())); err != nil {
+
+	if ctx.Err() != nil {
+		return "", ctx.Err()
+	}
+
+	err = s.hasher.Compare([]byte(password), []byte(existedUser.GetPassword()))
+
+	if err != nil {
 		return "", errs.ErrInvalidCredentials
 	}
 
