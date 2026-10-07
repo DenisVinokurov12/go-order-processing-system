@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"os"
+	"strconv"
 	"time"
 
 	"github.com/DenisVinokurov12/go-order-processing-system/order-service/internal/client/auth"
@@ -30,15 +32,16 @@ func NewOrderService(repo OrderRepository, authClient auth.Client) *OrderService
 
 func (s *OrderService) CreateOrder(ctx context.Context, userId string, amount float64) (*model.Order, error) {
 	if amount <= 0 {
-		return nil, fmt.Errorf("invalid amount")
+		return nil, errs.ErrInvalidAmount
 	}
 
-	rpcCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	rpcCtx, cancel := newAuthServiceTimeOutContext(ctx)
 	defer cancel()
+
 	_, err := s.authClient.GetUserById(rpcCtx, userId)
 
 	if err != nil {
-		return nil, fmt.Errorf("user not found: %w", err)
+		return nil, err
 	}
 
 	orderRequest := &model.Order{
@@ -57,16 +60,19 @@ func (s *OrderService) CreateOrder(ctx context.Context, userId string, amount fl
 }
 
 func (s *OrderService) GetOrders(ctx context.Context, userId string) ([]*model.Order, error) {
-	_, err := s.authClient.GetUserById(ctx, userId)
+	rpcCtx, cancel := newAuthServiceTimeOutContext(ctx)
+	defer cancel()
+
+	_, err := s.authClient.GetUserById(rpcCtx, userId)
 
 	if err != nil {
-		return nil, fmt.Errorf("user not found: %w", err)
+		return nil, err
 	}
 
 	orders, err := s.repo.GetByUserId(ctx, userId)
 
 	if err != nil {
-		return nil, fmt.Errorf("failed to get orders: %w", err)
+		return nil, err
 	}
 
 	return orders, nil
@@ -98,4 +104,14 @@ func (s *OrderService) UpdateStatus(ctx context.Context, orderId string, status 
 	}
 
 	return order, nil
+}
+
+func newAuthServiceTimeOutContext(ctx context.Context) (context.Context, context.CancelFunc) {
+	envTimeout, err := strconv.ParseInt(os.Getenv("AUTH_SERVICE_GRPC_TIMEOUT"), 10, 16)
+
+	if err != nil {
+		envTimeout = 3
+	}
+
+	return context.WithTimeout(ctx, time.Duration(envTimeout)*time.Second)
 }

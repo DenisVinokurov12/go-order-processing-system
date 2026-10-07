@@ -8,6 +8,8 @@ import (
 	"net"
 	"os"
 
+	_ "github.com/lib/pq"
+
 	"github.com/DenisVinokurov12/go-order-processing-system/order-service/internal/client/auth"
 	pb "github.com/DenisVinokurov12/go-order-processing-system/order-service/internal/pb/order"
 	"github.com/DenisVinokurov12/go-order-processing-system/order-service/internal/repository"
@@ -63,7 +65,7 @@ func getAuthClientConn() (*grpc.ClientConn, error) {
 	}
 
 	conn, err := grpc.NewClient(
-		authServiceHost+authServicePort,
+		authServiceHost+":"+authServicePort,
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 	)
 

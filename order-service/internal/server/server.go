@@ -3,6 +3,10 @@ package server
 import (
 	"context"
 	"errors"
+	"log"
+	"os"
+	"strconv"
+	"time"
 
 	"github.com/DenisVinokurov12/go-order-processing-system/order-service/internal/errs"
 	"github.com/DenisVinokurov12/go-order-processing-system/order-service/internal/mapper"
@@ -22,7 +26,10 @@ func NewOrderServer(service *service.OrderService) pb.OrderServiceServer {
 	return &OrderServer{service: service}
 }
 
-func (os *OrderServer) Create(ctx context.Context, req *pb.CreateRequest) (*pb.CreateResponse, error) {
+func (server *OrderServer) Create(ctx context.Context, req *pb.CreateRequest) (*pb.CreateResponse, error) {
+	reqCtx, cancel := NewOrderServiceRequestTimeoutContext(ctx)
+	defer cancel()
+
 	userId := req.GetUserId()
 	amount := req.GetAmount()
 
@@ -30,10 +37,12 @@ func (os *OrderServer) Create(ctx context.Context, req *pb.CreateRequest) (*pb.C
 		return nil, status.Error(codes.InvalidArgument, "invalid user id")
 	}
 
-	order, err := os.service.CreateOrder(ctx, userId, amount)
+	order, err := server.service.CreateOrder(reqCtx, userId, amount)
 
 	if err != nil {
-		return nil, status.Error(codes.Internal, err.Error())
+		log.Println(err.Error())
+
+		return nil, handleError(err)
 	}
 
 	return &pb.CreateResponse{
@@ -41,17 +50,22 @@ func (os *OrderServer) Create(ctx context.Context, req *pb.CreateRequest) (*pb.C
 	}, nil
 }
 
-func (os *OrderServer) GetByUserId(ctx context.Context, req *pb.GetByUserIdRequest) (*pb.GetByUserIdResponse, error) {
+func (server *OrderServer) GetByUserId(ctx context.Context, req *pb.GetByUserIdRequest) (*pb.GetByUserIdResponse, error) {
+	reqCtx, cancel := NewOrderServiceRequestTimeoutContext(ctx)
+	defer cancel()
+
 	userId := req.GetUserId()
 
 	if err := uuid.Validate(userId); err != nil {
 		return nil, status.Error(codes.InvalidArgument, "invalid user id")
 	}
 
-	orders, err := os.service.GetOrders(ctx, userId)
+	orders, err := server.service.GetOrders(reqCtx, userId)
 
 	if err != nil {
-		return nil, status.Error(codes.Internal, err.Error())
+		log.Println(err.Error())
+
+		return nil, handleError(err)
 	}
 
 	return &pb.GetByUserIdResponse{
@@ -59,7 +73,7 @@ func (os *OrderServer) GetByUserId(ctx context.Context, req *pb.GetByUserIdReque
 	}, nil
 }
 
-func (os *OrderServer) UpdateStatus(ctx context.Context, req *pb.UpdateStatusRequest) (*pb.UpdateStatusResponse, error) {
+func (server *OrderServer) UpdateStatus(ctx context.Context, req *pb.UpdateStatusRequest) (*pb.UpdateStatusResponse, error) {
 	orderId := req.GetOrderId()
 	orderStatus := req.GetStatus()
 
@@ -73,7 +87,7 @@ func (os *OrderServer) UpdateStatus(ctx context.Context, req *pb.UpdateStatusReq
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
 
-	order, err := os.service.UpdateStatus(ctx, orderId, domainStatus)
+	order, err := server.service.UpdateStatus(ctx, orderId, domainStatus)
 
 	if errors.Is(err, errs.ErrOrderNotFound) {
 		return nil, status.Error(codes.NotFound, err.Error())
@@ -90,4 +104,38 @@ func (os *OrderServer) UpdateStatus(ctx context.Context, req *pb.UpdateStatusReq
 	return &pb.UpdateStatusResponse{
 		Order: mapper.ToProtoOrder(order),
 	}, nil
+}
+
+func NewOrderServiceRequestTimeoutContext(ctx context.Context) (context.Context, context.CancelFunc) {
+	envTimeout, err := strconv.ParseInt(os.Getenv("ORDER_SERVICE_REQUEST_TIMEOUT"), 10, 16)
+
+	if err != nil {
+		envTimeout = 5
+	}
+
+	return context.WithTimeout(ctx, time.Duration(envTimeout)*time.Second)
+}
+
+func handleError(err error) error {
+	if errors.Is(err, errs.ErrAuthServiceIsUnavailable) {
+		return status.Error(codes.Unavailable, errs.ErrAuthServiceIsUnavailable.Error())
+	}
+	if errors.Is(err, errs.ErrRequestCancelled) {
+		return status.Error(codes.Canceled, errs.ErrRequestCancelled.Error())
+	}
+	if errors.Is(err, errs.ErrUserNotFound) || errors.Is(err, errs.ErrOrderNotFound) {
+		return status.Error(codes.NotFound, "not found")
+	}
+	if errors.Is(err, errs.ErrInvalidAmount) {
+		return status.Error(codes.InvalidArgument, errs.ErrInvalidAmount.Error())
+	}
+	if errors.Is(err, context.Canceled) {
+		return status.Error(codes.Canceled, "cancelled")
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		return status.Error(codes.DeadlineExceeded, "deadline exceeded")
+	}
+
+	return status.Error(codes.Internal, "internal error")
+
 }

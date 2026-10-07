@@ -8,16 +8,22 @@ services:
     image: ops-auth-service:latest
     ports:
       - "50051:50051"
-    environment:
-      - DB_TYPE=postgres
-      - DB_HOST=postgres
-      - DB_PORT=5432
-      - DB_USER=denis
-      - DB_PASSWORD=denis
-      - DB_NAME=denis
-      - AUTH_SERVICE_GRPC_PORT=${AUTH_SERVICE_GRPC_PORT}
-      - JWT_SECRET=${JWT_SECRET}
-      - JWT_TTL_SECS=${JWT_TTL_SECS}
+    env_file:
+      - .env
+    networks:
+      - denis-network
+    depends_on:
+      - postgres
+
+  order-service:
+    build:
+      context: .
+      dockerfile: order-service/Dockerfile
+    image: ops-order-service:latest
+    ports:
+      - "50052:50052"
+    env_file:
+      - .env
     networks:
       - denis-network
     depends_on:
