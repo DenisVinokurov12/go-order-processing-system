@@ -1,0 +1,5 @@
+1) Register - grpcurl -plaintext -proto ./proto/auth/auth.proto -d '{"email": "denis_vsalda@mail.ru", "password": "denis"}' localhost:50051 auth.v1.AuthService/Register
+2) Login - grpcurl -plaintext -proto ./proto/auth/auth.proto -d '{"email": "denis_vsalda@mail.ru", "password": "denis"}' localhost:50051 auth.v1.AuthService/Login
+3) GetByUserId - grpcurl -plaintext -proto ./proto/order/order.proto -d '{"user_id": "948ac0d8-b5f4-47a0-b7b9-1af2b7f154ca"}' localhost:50052 order.v1.OrderService/GetByUserId
+4) User not found - grpcurl -plaintext -proto ./proto/order/order.proto -d '{"user_id": "948ac0d8-b5f4-47a0-b7b9-1af2b7f154cb"}' localhost:50052 order.v1.OrderService/GetByUserId
+5) Invalid Argument - grpcurl -plaintext -proto ./proto/order/order.proto -d '{"user_id": "948ac0d8-b5f4-47a0-b7b9-1af2b7f154ca", "amount": -1}' localhost:50052 order.v1.OrderService/Create

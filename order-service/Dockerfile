@@ -17,6 +17,6 @@ WORKDIR /app
 
 COPY --from=builder /app/bin/order-service .
 
-EXPOSE 50051
+EXPOSE 50052
 
 CMD ["./order-service"]

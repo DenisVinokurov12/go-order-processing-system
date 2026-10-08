@@ -1,20 +1,21 @@
 package main
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"fmt"
 	"log"
 	"net"
 	"os"
-
-	_ "github.com/lib/pq"
+	"time"
 
 	"github.com/DenisVinokurov12/go-order-processing-system/order-service/internal/client/auth"
 	pb "github.com/DenisVinokurov12/go-order-processing-system/order-service/internal/pb/order"
 	"github.com/DenisVinokurov12/go-order-processing-system/order-service/internal/repository"
 	"github.com/DenisVinokurov12/go-order-processing-system/order-service/internal/server"
 	"github.com/DenisVinokurov12/go-order-processing-system/order-service/internal/service"
+	_ "github.com/lib/pq"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
@@ -42,13 +43,13 @@ func main() {
 	}
 	defer authClientConn.Close()
 
-	authClient := auth.NewAuthClient(authClientConn)
+	authClient := auth.NewAuthClient(authClientConn, getTimeoutFromEnv("AUTH_SERVICE_GRPC_TIMEOUT"))
 
 	repo := repository.NewPostgresOrderRepo(db)
 	orderService := service.NewOrderService(repo, authClient)
 	grpcServer := server.NewOrderServer(orderService)
 
-	s := grpc.NewServer()
+	s := grpc.NewServer(grpc.UnaryInterceptor(timeoutInterceptor()))
 	pb.RegisterOrderServiceServer(s, grpcServer)
 
 	if err = s.Serve(listener); err != nil {
@@ -95,4 +96,28 @@ func createDbConnection() *sql.DB {
 	}
 
 	return db
+}
+
+func getTimeoutFromEnv(name string) time.Duration {
+	rawTimeout := os.Getenv(name)
+	timeoutDuration, err := time.ParseDuration(rawTimeout)
+
+	if err != nil {
+		log.Fatalf("invalid %s: %v: %v", name, rawTimeout, err)
+	}
+	if timeoutDuration <= 0 {
+		log.Fatalf("bad %s value: it must be positive duration (e.g. \"3s\")", name)
+	}
+
+	return timeoutDuration
+}
+
+func timeoutInterceptor() grpc.UnaryServerInterceptor {
+	timeout := getTimeoutFromEnv("ORDER_SERVICE_REQUEST_TIMEOUT")
+	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
+		reqCtx, cancel := context.WithTimeout(ctx, timeout)
+		defer cancel()
+
+		return handler(reqCtx, req)
+	}
 }

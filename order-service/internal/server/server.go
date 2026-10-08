@@ -4,9 +4,6 @@ import (
 	"context"
 	"errors"
 	"log"
-	"os"
-	"strconv"
-	"time"
 
 	"github.com/DenisVinokurov12/go-order-processing-system/order-service/internal/errs"
 	"github.com/DenisVinokurov12/go-order-processing-system/order-service/internal/mapper"
@@ -27,9 +24,6 @@ func NewOrderServer(service *service.OrderService) pb.OrderServiceServer {
 }
 
 func (server *OrderServer) Create(ctx context.Context, req *pb.CreateRequest) (*pb.CreateResponse, error) {
-	reqCtx, cancel := NewOrderServiceRequestTimeoutContext(ctx)
-	defer cancel()
-
 	userId := req.GetUserId()
 	amount := req.GetAmount()
 
@@ -37,7 +31,7 @@ func (server *OrderServer) Create(ctx context.Context, req *pb.CreateRequest) (*
 		return nil, status.Error(codes.InvalidArgument, "invalid user id")
 	}
 
-	order, err := server.service.CreateOrder(reqCtx, userId, amount)
+	order, err := server.service.CreateOrder(ctx, userId, amount)
 
 	if err != nil {
 		log.Println(err.Error())
@@ -51,16 +45,13 @@ func (server *OrderServer) Create(ctx context.Context, req *pb.CreateRequest) (*
 }
 
 func (server *OrderServer) GetByUserId(ctx context.Context, req *pb.GetByUserIdRequest) (*pb.GetByUserIdResponse, error) {
-	reqCtx, cancel := NewOrderServiceRequestTimeoutContext(ctx)
-	defer cancel()
-
 	userId := req.GetUserId()
 
 	if err := uuid.Validate(userId); err != nil {
 		return nil, status.Error(codes.InvalidArgument, "invalid user id")
 	}
 
-	orders, err := server.service.GetOrders(reqCtx, userId)
+	orders, err := server.service.GetOrders(ctx, userId)
 
 	if err != nil {
 		log.Println(err.Error())
@@ -104,16 +95,6 @@ func (server *OrderServer) UpdateStatus(ctx context.Context, req *pb.UpdateStatu
 	return &pb.UpdateStatusResponse{
 		Order: mapper.ToProtoOrder(order),
 	}, nil
-}
-
-func NewOrderServiceRequestTimeoutContext(ctx context.Context) (context.Context, context.CancelFunc) {
-	envTimeout, err := strconv.ParseInt(os.Getenv("ORDER_SERVICE_REQUEST_TIMEOUT"), 10, 16)
-
-	if err != nil {
-		envTimeout = 5
-	}
-
-	return context.WithTimeout(ctx, time.Duration(envTimeout)*time.Second)
 }
 
 func handleError(err error) error {

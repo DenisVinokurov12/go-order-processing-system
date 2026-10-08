@@ -5,9 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"log"
-	"os"
-	"strconv"
-	"time"
 
 	"github.com/DenisVinokurov12/go-order-processing-system/order-service/internal/client/auth"
 	"github.com/DenisVinokurov12/go-order-processing-system/order-service/internal/errs"
@@ -35,10 +32,7 @@ func (s *OrderService) CreateOrder(ctx context.Context, userId string, amount fl
 		return nil, errs.ErrInvalidAmount
 	}
 
-	rpcCtx, cancel := newAuthServiceTimeOutContext(ctx)
-	defer cancel()
-
-	_, err := s.authClient.GetUserById(rpcCtx, userId)
+	_, err := s.authClient.GetUserById(ctx, userId)
 
 	if err != nil {
 		return nil, err
@@ -60,10 +54,7 @@ func (s *OrderService) CreateOrder(ctx context.Context, userId string, amount fl
 }
 
 func (s *OrderService) GetOrders(ctx context.Context, userId string) ([]*model.Order, error) {
-	rpcCtx, cancel := newAuthServiceTimeOutContext(ctx)
-	defer cancel()
-
-	_, err := s.authClient.GetUserById(rpcCtx, userId)
+	_, err := s.authClient.GetUserById(ctx, userId)
 
 	if err != nil {
 		return nil, err
@@ -104,14 +95,4 @@ func (s *OrderService) UpdateStatus(ctx context.Context, orderId string, status 
 	}
 
 	return order, nil
-}
-
-func newAuthServiceTimeOutContext(ctx context.Context) (context.Context, context.CancelFunc) {
-	envTimeout, err := strconv.ParseInt(os.Getenv("AUTH_SERVICE_GRPC_TIMEOUT"), 10, 16)
-
-	if err != nil {
-		envTimeout = 3
-	}
-
-	return context.WithTimeout(ctx, time.Duration(envTimeout)*time.Second)
 }
