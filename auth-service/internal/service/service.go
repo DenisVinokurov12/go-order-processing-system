@@ -6,7 +6,6 @@ import (
 
 	"github.com/DenisVinokurov12/go-order-processing-system/auth-service/internal/errs"
 	"github.com/DenisVinokurov12/go-order-processing-system/auth-service/internal/model"
-	"github.com/DenisVinokurov12/go-order-processing-system/auth-service/internal/security"
 	"github.com/google/uuid"
 )
 
@@ -18,11 +17,11 @@ type UserRepository interface {
 
 type AuthService struct {
 	repo         UserRepository
-	hasher       security.Hasher
-	tokenManager security.TokenManager
+	hasher       Hasher
+	tokenManager TokenManager
 }
 
-func NewAuthService(repo UserRepository, hasher security.Hasher, manager security.TokenManager) *AuthService {
+func NewAuthService(repo UserRepository, hasher Hasher, manager TokenManager) *AuthService {
 	return &AuthService{repo: repo, hasher: hasher, tokenManager: manager}
 }
 

@@ -47,7 +47,7 @@ func main() {
 	}
 }
 
-func getTokenManager() security.TokenManager {
+func getTokenManager() *security.JWTManager {
 	ttl, err := strconv.ParseInt(os.Getenv("JWT_TTL_SECS"), 10, 64)
 
 	if err != nil {

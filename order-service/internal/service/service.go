@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/DenisVinokurov12/go-order-processing-system/order-service/internal/client/auth"
 	"github.com/DenisVinokurov12/go-order-processing-system/order-service/internal/errs"
 	"github.com/DenisVinokurov12/go-order-processing-system/order-service/internal/model"
 )
@@ -20,10 +19,10 @@ type OrderRepository interface {
 
 type OrderService struct {
 	repo       OrderRepository
-	authClient auth.Client
+	authClient AuthClient
 }
 
-func NewOrderService(repo OrderRepository, authClient auth.Client) *OrderService {
+func NewOrderService(repo OrderRepository, authClient AuthClient) *OrderService {
 	return &OrderService{repo: repo, authClient: authClient}
 }
 

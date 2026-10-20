@@ -12,16 +12,16 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-type server struct {
+type AuthServer struct {
 	pb.UnimplementedAuthServiceServer
 	service *service.AuthService
 }
 
-func NewServer(service *service.AuthService) pb.AuthServiceServer {
-	return &server{service: service}
+func NewServer(service *service.AuthService) *AuthServer {
+	return &AuthServer{service: service}
 }
 
-func (s *server) Register(ctx context.Context, req *pb.RegisterRequest) (*pb.RegisterResponse, error) {
+func (s *AuthServer) Register(ctx context.Context, req *pb.RegisterRequest) (*pb.RegisterResponse, error) {
 	err := s.service.Register(ctx, req.GetEmail(), req.GetPassword())
 
 	if err != nil {
@@ -31,7 +31,7 @@ func (s *server) Register(ctx context.Context, req *pb.RegisterRequest) (*pb.Reg
 	return &pb.RegisterResponse{}, nil
 }
 
-func (s *server) Login(ctx context.Context, req *pb.LoginRequest) (*pb.LoginResponse, error) {
+func (s *AuthServer) Login(ctx context.Context, req *pb.LoginRequest) (*pb.LoginResponse, error) {
 	token, err := s.service.Login(ctx, req.GetEmail(), req.GetPassword())
 
 	if err != nil {
@@ -41,7 +41,7 @@ func (s *server) Login(ctx context.Context, req *pb.LoginRequest) (*pb.LoginResp
 	return &pb.LoginResponse{Token: token}, nil
 }
 
-func (s *server) Validate(ctx context.Context, req *pb.ValidateRequest) (*pb.ValidateResponse, error) {
+func (s *AuthServer) Validate(ctx context.Context, req *pb.ValidateRequest) (*pb.ValidateResponse, error) {
 	userId, err := s.service.Validate(req.GetToken())
 
 	if err != nil {
@@ -51,7 +51,7 @@ func (s *server) Validate(ctx context.Context, req *pb.ValidateRequest) (*pb.Val
 	return &pb.ValidateResponse{UserId: userId}, nil
 }
 
-func (s *server) GetUserById(ctx context.Context, req *pb.GetUserRequest) (*pb.GetUserResponse, error) {
+func (s *AuthServer) GetUserById(ctx context.Context, req *pb.GetUserRequest) (*pb.GetUserResponse, error) {
 	userId := req.GetUserId()
 
 	if err := uuid.Validate(userId); err != nil {

@@ -19,7 +19,7 @@ type OrderServer struct {
 	service *service.OrderService
 }
 
-func NewOrderServer(service *service.OrderService) pb.OrderServiceServer {
+func NewOrderServer(service *service.OrderService) *OrderServer {
 	return &OrderServer{service: service}
 }
 

@@ -7,6 +7,7 @@ import (
 
 	"github.com/DenisVinokurov12/go-order-processing-system/order-service/internal/errs"
 	pb "github.com/DenisVinokurov12/go-order-processing-system/order-service/internal/pb/auth"
+	"github.com/DenisVinokurov12/go-order-processing-system/order-service/internal/service"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -17,14 +18,14 @@ type AuthClient struct {
 	timeout time.Duration
 }
 
-func NewAuthClient(conn *grpc.ClientConn, timeout time.Duration) Client {
+func NewAuthClient(conn *grpc.ClientConn, timeout time.Duration) *AuthClient {
 	return &AuthClient{
 		client:  pb.NewAuthServiceClient(conn),
 		timeout: timeout,
 	}
 }
 
-func (ac *AuthClient) GetUserById(ctx context.Context, userId string) (*UserDTO, error) {
+func (ac *AuthClient) GetUserById(ctx context.Context, userId string) (*service.User, error) {
 	authCtx, cancel := context.WithTimeout(ctx, ac.timeout)
 	defer cancel()
 
@@ -49,7 +50,7 @@ func (ac *AuthClient) GetUserById(ctx context.Context, userId string) (*UserDTO,
 		return nil, fmt.Errorf("internal error: %w", err)
 	}
 
-	return &UserDTO{
+	return &service.User{
 		ID:    resp.GetUserId(),
 		Email: resp.GetEmail(),
 	}, nil
